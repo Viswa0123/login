@@ -10,7 +10,9 @@ import {
 } from '../controllers/authController.js';
 import { protect } from '../middleware/authMiddleware.js';
 
-export const createAuthRouter = (maxLoginAttempts = Number(process.env.LOGIN_RATE_LIMIT_MAX) || 10) => {
+export const createAuthRouter = (
+  maxLoginAttempts = Number(process.env.LOGIN_RATE_LIMIT_MAX) || 15
+) => {
   const router = express.Router();
 
   const loginLimiter = rateLimit({

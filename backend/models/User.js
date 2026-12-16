@@ -36,6 +36,16 @@ const userSchema = new mongoose.Schema(
       required: [true, 'Password is required'],
       select: false,
     },
+    role: {
+      type: String,
+      enum: ['USER', 'ADMIN'],
+      default: 'USER',
+      index: true,
+    },
+    isActive: {
+      type: Boolean,
+      default: true,
+    },
     resetPasswordToken: {
       type: String,
       select: false,

@@ -30,33 +30,61 @@ export const register = async (req, res, next) => {
     const confirmPassword = req.body?.confirmPassword;
 
     if (name.length < 2 || name.length > 100) {
-      return res.status(400).json({ success: false, message: 'Full name must be 2 to 100 characters.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Full name must be between 2 and 100 characters.',
+      });
     }
     if (!email || email.length > 254 || !EMAIL_REGEX.test(email)) {
-      return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address.',
+      });
     }
     if (phone) {
       const digits = phone.replace(/\D/g, '').length;
       if (!PHONE_REGEX.test(phone) || digits < 7 || digits > 15) {
-        return res.status(400).json({ success: false, message: 'Please enter a valid phone number.' });
+        return res.status(400).json({
+          success: false,
+          message: 'Please enter a valid phone number (7-15 digits).',
+        });
       }
     }
     if (!isStrongPassword(password)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be 8-72 characters and include uppercase, lowercase, a number, and a symbol.',
+        message:
+          'Password must be 8-72 characters and include uppercase, lowercase, a number, and a symbol.',
       });
     }
     if (confirmPassword !== undefined && confirmPassword !== password) {
-      return res.status(400).json({ success: false, message: 'Passwords do not match.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Passwords do not match.',
+      });
+    }
+    if (req.body?.acceptTerms === false) {
+      return res.status(400).json({
+        success: false,
+        message: 'You must accept the Terms and Conditions.',
+      });
     }
 
     const existingUser = await User.findOne({ email });
     if (existingUser) {
-      return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
+      return res.status(409).json({
+        success: false,
+        message: 'An account with this email already exists.',
+      });
     }
 
-    const user = await User.create({ name, email, phone, password });
+    const user = await User.create({
+      name,
+      email,
+      phone,
+      password,
+      role: 'USER',
+    });
 
     return res.status(201).json({
       success: true,
@@ -75,7 +103,10 @@ export const login = async (req, res, next) => {
     const rememberMe = Boolean(req.body?.rememberMe);
 
     if (!email || !EMAIL_REGEX.test(email) || !password) {
-      return res.status(400).json({ success: false, message: 'Valid email and password are required.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Valid email and password are required.',
+      });
     }
 
     const user = await User.findOne({ email }).select('+password');
@@ -87,6 +118,13 @@ export const login = async (req, res, next) => {
     const isMatch = await user.comparePassword(password);
     if (!isMatch) {
       return res.status(401).json({ success: false, message: 'Invalid email or password' });
+    }
+
+    if (!user.isActive) {
+      return res.status(403).json({
+        success: false,
+        message: 'Your account has been deactivated. Contact an administrator.',
+      });
     }
 
     const token = generateToken(user._id, rememberMe);
@@ -114,7 +152,10 @@ export const forgotPassword = async (req, res, next) => {
   try {
     const email = typeof req.body?.email === 'string' ? req.body.email.trim().toLowerCase() : '';
     if (!email || !EMAIL_REGEX.test(email)) {
-      return res.status(400).json({ success: false, message: 'Please enter a valid email address.' });
+      return res.status(400).json({
+        success: false,
+        message: 'Please enter a valid email address.',
+      });
     }
 
     const user = await User.findOne({ email });
@@ -146,12 +187,16 @@ export const resetPassword = async (req, res, next) => {
     const confirmPassword = req.body?.confirmPassword;
 
     if (!/^[a-f0-9]{64}$/i.test(rawToken)) {
-      return res.status(400).json({ success: false, message: 'Invalid or expired password reset token' });
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired password reset token',
+      });
     }
     if (!isStrongPassword(password)) {
       return res.status(400).json({
         success: false,
-        message: 'Password must be 8-72 characters and include uppercase, lowercase, a number, and a symbol.',
+        message:
+          'Password must be 8-72 characters and include uppercase, lowercase, a number, and a symbol.',
       });
     }
     if (confirmPassword !== undefined && confirmPassword !== password) {
@@ -165,7 +210,10 @@ export const resetPassword = async (req, res, next) => {
     }).select('+resetPasswordToken +resetPasswordExpires');
 
     if (!user) {
-      return res.status(400).json({ success: false, message: 'Invalid or expired password reset token' });
+      return res.status(400).json({
+        success: false,
+        message: 'Invalid or expired password reset token',
+      });
     }
 
     user.password = password;

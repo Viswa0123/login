@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 
-export const COOKIE_NAME = 'sentinel_auth_token';
+export const COOKIE_NAME = 'ecom_auth_token';
 
 export const generateToken = (userId, rememberMe = false) =>
   jwt.sign({ id: userId.toString() }, process.env.JWT_SECRET, {
@@ -28,6 +28,8 @@ export const formatUser = (user) => ({
   name: user.name,
   email: user.email,
   phone: user.phone || '',
+  role: user.role || 'USER',
+  isActive: user.isActive !== false,
   createdAt: user.createdAt,
   updatedAt: user.updatedAt,
 });
