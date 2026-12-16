@@ -1,0 +1,110 @@
+import path from 'path';
+import { fileURLToPath, pathToFileURL } from 'url';
+import dotenv from 'dotenv';
+import express from 'express';
+import cors from 'cors';
+import cookieParser from 'cookie-parser';
+import helmet from 'helmet';
+import mongoose from 'mongoose';
+import connectDB from './config/db.js';
+import { createAuthRouter } from './routes/authRoutes.js';
+
+const __filename = fileURLToPath(import.meta.url);
+const __dirname = path.dirname(__filename);
+
+if (process.env.NODE_ENV !== 'test') {
+  dotenv.config({ path: path.resolve(__dirname, '.env') });
+}
+
+if (!process.env.JWT_SECRET && process.env.NODE_ENV !== 'test') {
+  throw new Error(
+    'FATAL: JWT_SECRET environment variable is required. Copy backend/.env.example to backend/.env and set JWT_SECRET.'
+  );
+}
+
+const getAllowedOrigins = () => {
+  const raw = process.env.CLIENT_URL || 'http://localhost:5173';
+  return raw
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+};
+
+export const createApp = ({ maxLoginAttempts } = {}) => {
+  const app = express();
+  const allowedOrigins = getAllowedOrigins();
+
+  if (process.env.NODE_ENV === 'production') {
+    app.set('trust proxy', 1);
+  }
+
+  app.use(helmet());
+  app.use(
+    cors({
+      origin(origin, callback) {
+        if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+          return callback(null, true);
+        }
+        const err = new Error('Origin not allowed by CORS');
+        err.statusCode = 403;
+        return callback(err);
+      },
+      credentials: true,
+    })
+  );
+  app.use(express.json({ limit: '10kb' }));
+  app.use(cookieParser());
+
+  app.get('/api/health', (_req, res) => {
+    res.status(200).json({
+      success: true,
+      status: 'ok',
+      database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected',
+      timestamp: new Date().toISOString(),
+    });
+  });
+
+  app.use('/api/auth', createAuthRouter(maxLoginAttempts));
+
+  app.use((req, res) => {
+    res.status(404).json({ success: false, message: `Route not found: ${req.method} ${req.originalUrl}` });
+  });
+
+  app.use((err, _req, res, _next) => {
+    if (err.code === 11000) {
+      return res.status(409).json({ success: false, message: 'An account with this email already exists.' });
+    }
+    const statusCode = err.statusCode || 500;
+    const message = err.message || 'Internal server error';
+    if (statusCode >= 500 && process.env.NODE_ENV !== 'test') {
+      console.error('Server error:', err);
+    }
+    return res.status(statusCode).json({ success: false, message });
+  });
+
+  return app;
+};
+
+const startServer = async () => {
+  try {
+    await connectDB();
+    const port = Number(process.env.PORT) || 5000;
+    const app = createApp();
+    app.listen(port, () => {
+      console.log(`Server listening on http://localhost:${port}`);
+    });
+  } catch (error) {
+    console.error('Failed to start server:', error.message);
+    process.exit(1);
+  }
+};
+
+const isDirectExecution =
+  Boolean(process.argv[1]) &&
+  pathToFileURL(path.resolve(process.argv[1])).href === import.meta.url;
+
+if (isDirectExecution) {
+  startServer();
+}
+
+export default createApp;
