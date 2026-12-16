@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" rx="20" fill="#DBEAFE"/>
+  <rect x="16" y="16" width="82" height="24" rx="12" fill="#1D4ED8" opacity="0.14"/>
+  <text x="57" y="32" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="700" fill="#1D4ED8">AUDIO</text>
+  <path d="M75 115v-18a45 45 0 0 1 90 0v18" fill="none" stroke="#1E3A8A" stroke-width="10" stroke-linecap="round"/><rect x="62" y="108" width="22" height="42" rx="10" fill="#2563EB"/><rect x="156" y="108" width="22" height="42" rx="10" fill="#2563EB"/>
+  <text x="120" y="212" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">AeroSound ANC</text>
+</svg>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" rx="20" fill="#F1F5F9"/>
+  <rect x="16" y="16" width="82" height="24" rx="12" fill="#334155" opacity="0.14"/>
+  <text x="57" y="32" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="700" fill="#334155">CASUAL</text>
+  <path d="M58 142c16-22 36-32 54-20 18 12 42 16 68 16v16H56z" fill="#FFFFFF" stroke="#1E293B" stroke-width="4"/><rect x="54" y="154" width="130" height="11" rx="5" fill="#2563EB"/>
+  <text x="120" y="212" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Courtline Low</text>
+</svg>

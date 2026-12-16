@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" rx="20" fill="#DBEAFE"/>
+  <rect x="16" y="16" width="82" height="24" rx="12" fill="#1E40AF" opacity="0.14"/>
+  <text x="57" y="32" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="700" fill="#1E40AF">5G PRO</text>
+  <rect x="84" y="52" width="72" height="136" rx="14" fill="#0F172A"/><rect x="90" y="62" width="60" height="114" rx="9" fill="#3B82F6"/><circle cx="120" cy="72" r="3" fill="#0F172A"/>
+  <text x="120" y="212" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">NovaPhone X15</text>
+</svg>

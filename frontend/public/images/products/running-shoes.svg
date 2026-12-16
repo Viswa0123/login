@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240">
+  <rect width="240" height="240" rx="20" fill="#DBEAFE"/>
+  <rect x="16" y="16" width="82" height="24" rx="12" fill="#1D4ED8" opacity="0.14"/>
+  <text x="57" y="32" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="10" font-weight="700" fill="#1D4ED8">RUNNING</text>
+  <path d="M56 140c18-24 38-36 58-22 18 12 40 16 70 16v18H54z" fill="#2563EB"/><rect x="52" y="152" width="134" height="12" rx="6" fill="#0F172A"/>
+  <text x="120" y="212" text-anchor="middle" font-family="Inter, Arial, sans-serif" font-size="13" font-weight="700" fill="#0F172A">Velocity Cloud</text>
+</svg>

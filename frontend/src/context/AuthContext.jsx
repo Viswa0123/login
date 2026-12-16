@@ -1,53 +1,96 @@
-import { createContext, useContext, useEffect, useState } from 'react';
-import api from '../services/api';
-
-const AuthContext = createContext(null);
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useToast } from '../hooks/useToast';
+import { extractErrorMessage } from '../services/api';
+import {
+  getCurrentUser,
+  loginUser,
+  logoutUser,
+  registerUser,
+} from '../services/authService';
+import { AuthContext } from './contexts';
 
 export function AuthProvider({ children }) {
   const [user, setUser] = useState(null);
   const [loading, setLoading] = useState(true);
+  const { showSuccess, showError, showInfo } = useToast();
 
-  useEffect(() => {
-    const checkUser = async () => {
-      try {
-        const res = await api.get('/auth/me');
-        setUser(res.data.user);
-      } catch {
-        setUser(null);
-      } finally {
-        setLoading(false);
-      }
-    };
-
-    checkUser();
+  const refreshUser = useCallback(async () => {
+    try {
+      const data = await getCurrentUser();
+      setUser(data.user || null);
+      return data.user || null;
+    } catch {
+      setUser(null);
+      return null;
+    }
   }, []);
 
-  const login = async (email, password, rememberMe) => {
-    const res = await api.post('/auth/login', { email, password, rememberMe });
-    setUser(res.data.user);
-    return res.data;
-  };
+  useEffect(() => {
+    let active = true;
+    const initAuth = async () => {
+      try {
+        const data = await getCurrentUser();
+        if (active) setUser(data.user || null);
+      } catch {
+        if (active) setUser(null);
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+    initAuth();
+    return () => {
+      active = false;
+    };
+  }, []);
 
-  const register = async (formData) => {
-    const res = await api.post('/auth/register', formData);
-    return res.data;
-  };
+  const register = useCallback(
+    async (payload) => {
+      const data = await registerUser(payload);
+      showSuccess(data.message || 'Account created! Please sign in.');
+      return data;
+    },
+    [showSuccess]
+  );
 
-  const logout = async () => {
+  const login = useCallback(
+    async (credentials) => {
+      const data = await loginUser(credentials);
+      setUser(data.user);
+      showSuccess(`Welcome back, ${data.user.name}!`);
+      return data;
+    },
+    [showSuccess]
+  );
+
+  const logout = useCallback(async () => {
     try {
-      await api.post('/auth/logout');
+      await logoutUser();
+      showInfo('Signed out successfully.');
+    } catch (error) {
+      showError(extractErrorMessage(error, 'Signed out locally.'));
     } finally {
       setUser(null);
     }
-  };
+  }, [showInfo, showError]);
 
-  return (
-    <AuthContext.Provider value={{ user, loading, login, register, logout }}>
-      {children}
-    </AuthContext.Provider>
+  const updateUserState = useCallback((updatedUser) => {
+    setUser(updatedUser);
+  }, []);
+
+  const value = useMemo(
+    () => ({
+      user,
+      loading,
+      isAuthenticated: Boolean(user),
+      isAdmin: user?.role === 'ADMIN',
+      login,
+      register,
+      logout,
+      refreshUser,
+      updateUserState,
+    }),
+    [user, loading, login, register, logout, refreshUser, updateUserState]
   );
-}
 
-export function useAuth() {
-  return useContext(AuthContext);
+  return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
