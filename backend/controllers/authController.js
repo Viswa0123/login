@@ -5,6 +5,7 @@ import {
   COOKIE_NAME,
   formatUser,
   generateToken,
+  getClearCookieOptions,
   getCookieOptions,
 } from '../utils/generateToken.js';
 
@@ -141,7 +142,7 @@ export const login = async (req, res, next) => {
 };
 
 export const logout = (_req, res) => {
-  res.clearCookie(COOKIE_NAME, getCookieOptions());
+  res.clearCookie(COOKIE_NAME, getClearCookieOptions());
   return res.status(200).json({ success: true, message: 'Logged out successfully' });
 };
 
@@ -221,7 +222,7 @@ export const resetPassword = async (req, res, next) => {
     user.resetPasswordExpires = undefined;
     await user.save();
 
-    res.clearCookie(COOKIE_NAME, getCookieOptions());
+    res.clearCookie(COOKIE_NAME, getClearCookieOptions());
     return res.status(200).json({
       success: true,
       message: 'Password reset successful. Please sign in with your new password.',

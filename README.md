@@ -138,6 +138,23 @@ Frontend runs on `http://localhost:5173`.
 
 ---
 
+## Production Deployment (Vercel + Render)
+
+### Backend Environment Variables (Render)
+- `NODE_ENV=production`
+- `MONGODB_URI=your_mongodb_atlas_connection_string`
+- `JWT_SECRET=<strong_64_char_random_secret>` (keep constant across deploys so active sessions remain valid)
+- `CLIENT_URL=https://your-app.vercel.app` (exact Vercel origin without trailing slash; comma-separated for multiple origins)
+- `COOKIE_SAME_SITE=none` (automatic when `NODE_ENV=production` or `RENDER=true`)
+
+### Frontend Environment Variables (Vercel)
+- `VITE_API_URL=https://your-backend.onrender.com/api`
+- `frontend/vercel.json` is included so page refreshes on client routes (`/cart`, `/orders`, `/profile`, `/admin`) do not return 404.
+
+> **Browser Cross-Site Cookie Note:** Because `*.vercel.app` and `*.onrender.com` are different root domains, browsers with strict third-party cookie blocking (Safari ITP, Brave, Chrome Incognito) may block cross-site cookies even with `SameSite=None; Secure`. For best compatibility across all browsers, attach subdomains of the same custom domain (e.g., `shop.yourdomain.com` on Vercel and `api.yourdomain.com` on Render) and set `CLIENT_URL=https://shop.yourdomain.com`.
+
+---
+
 ## Testing & Verification
 
 ```bash

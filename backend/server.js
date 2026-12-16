@@ -28,20 +28,45 @@ if (!process.env.JWT_SECRET && process.env.NODE_ENV !== 'test') {
   );
 }
 
+if (
+  process.env.NODE_ENV === 'production' &&
+  process.env.JWT_SECRET === 'your_secure_random_secret'
+) {
+  throw new Error('FATAL: Replace placeholder JWT_SECRET with a strong random secret in production.');
+}
+
 const getAllowedOrigins = () => {
   const raw = process.env.CLIENT_URL || 'http://localhost:5173';
   return raw
     .split(',')
-    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .map((origin) => origin.trim().replace(/^["']|["']$/g, '').replace(/\/+$/, ''))
     .filter(Boolean);
+};
+
+const isOriginAllowed = (origin, allowedOrigins) => {
+  const normalized = origin.replace(/\/+$/, '');
+  return allowedOrigins.some((entry) => {
+    if (entry === normalized) return true;
+    if (entry.includes('*')) {
+      const escaped = entry
+        .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
+        .replace(/\\\*/g, '.*');
+      return new RegExp(`^${escaped}$`, 'i').test(normalized);
+    }
+    return false;
+  });
 };
 
 export const createApp = ({ maxLoginAttempts } = {}) => {
   const app = express();
   const allowedOrigins = getAllowedOrigins();
+  const isProd = process.env.NODE_ENV === 'production' || process.env.RENDER === 'true';
 
-  if (process.env.NODE_ENV === 'production') {
+  if (isProd) {
     app.set('trust proxy', 1);
+    if (!process.env.CLIENT_URL) {
+      console.warn('WARNING: CLIENT_URL is not set in production; defaulting to http://localhost:5173');
+    }
   }
 
   app.use(
@@ -53,7 +78,7 @@ export const createApp = ({ maxLoginAttempts } = {}) => {
   app.use(
     cors({
       origin(origin, callback) {
-        if (!origin || allowedOrigins.includes(origin.replace(/\/+$/, ''))) {
+        if (!origin || isOriginAllowed(origin, allowedOrigins)) {
           return callback(null, true);
         }
         const err = new Error('Origin not allowed by CORS');
@@ -61,6 +86,9 @@ export const createApp = ({ maxLoginAttempts } = {}) => {
         return callback(err);
       },
       credentials: true,
+      methods: ['GET', 'POST', 'PUT', 'PATCH', 'DELETE', 'OPTIONS'],
+      allowedHeaders: ['Content-Type', 'Authorization'],
+      optionsSuccessStatus: 204,
     })
   );
 

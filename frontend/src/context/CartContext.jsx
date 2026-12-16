@@ -23,23 +23,28 @@ export function CartProvider({ children }) {
   const { isAuthenticated } = useAuth();
   const { showSuccess, showError, showInfo } = useToast();
   const [cart, setCart] = useState(EMPTY_CART);
-  const [cartLoading, setCartLoading] = useState(false);
+  const [manualLoading, setManualLoading] = useState(false);
+  const [loadedForAuth, setLoadedForAuth] = useState(false);
+
+  const cartLoading = manualLoading || (isAuthenticated && !loadedForAuth);
 
   const loadCart = useCallback(async () => {
     if (!isAuthenticated) {
       setCart(EMPTY_CART);
+      setLoadedForAuth(false);
       return EMPTY_CART;
     }
-    setCartLoading(true);
+    setManualLoading(true);
     try {
       const data = await fetchCart();
       setCart(data.cart || EMPTY_CART);
+      setLoadedForAuth(true);
       return data.cart || EMPTY_CART;
     } catch {
       setCart(EMPTY_CART);
       return EMPTY_CART;
     } finally {
-      setCartLoading(false);
+      setManualLoading(false);
     }
   }, [isAuthenticated]);
 
@@ -50,7 +55,8 @@ export function CartProvider({ children }) {
       Promise.resolve().then(() => {
         if (active) {
           setCart(EMPTY_CART);
-          setCartLoading(false);
+          setManualLoading(false);
+          setLoadedForAuth(false);
         }
       });
       return () => {
@@ -66,7 +72,7 @@ export function CartProvider({ children }) {
         if (active) setCart(EMPTY_CART);
       })
       .finally(() => {
-        if (active) setCartLoading(false);
+        if (active) setLoadedForAuth(true);
       });
 
     return () => {
@@ -137,6 +143,7 @@ export function CartProvider({ children }) {
 
   const resetLocalCart = useCallback(() => {
     setCart(EMPTY_CART);
+    setLoadedForAuth(false);
   }, []);
 
   const value = useMemo(

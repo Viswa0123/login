@@ -313,4 +313,147 @@ describe('Full-Stack E-Commerce API Integration Tests', () => {
     });
     assert.equal(blocked.status, 429);
   });
+
+  it('Verifies full production cross-site cookie auth flow (Vercel + Render simulation)', async () => {
+    const prevNodeEnv = process.env.NODE_ENV;
+    const prevClientUrl = process.env.CLIENT_URL;
+    const vercelOrigin = 'https://bluecart-store.vercel.app';
+
+    process.env.NODE_ENV = 'production';
+    process.env.CLIENT_URL = `${vercelOrigin}/`;
+
+    try {
+      const prodApp = createApp({ maxLoginAttempts: 20 });
+      assert.equal(prodApp.get('trust proxy'), 1);
+
+      const regRes = await request(prodApp)
+        .post('/api/auth/register')
+        .set('Origin', vercelOrigin)
+        .set('X-Forwarded-Proto', 'https')
+        .send({
+          name: 'Prod Tester',
+          email: 'prod.tester@example.com',
+          phone: '+91 9876543210',
+          password: 'ProdPassword!123',
+          confirmPassword: 'ProdPassword!123',
+          acceptTerms: true,
+        });
+      assert.equal(regRes.status, 201);
+      assert.equal(regRes.headers['access-control-allow-origin'], vercelOrigin);
+      assert.equal(regRes.headers['access-control-allow-credentials'], 'true');
+
+      const loginRes = await request(prodApp)
+        .post('/api/auth/login')
+        .set('Origin', vercelOrigin)
+        .set('X-Forwarded-Proto', 'https')
+        .send({
+          email: 'prod.tester@example.com',
+          password: 'ProdPassword!123',
+          rememberMe: true,
+        });
+      assert.equal(loginRes.status, 200);
+      assert.equal(loginRes.headers['access-control-allow-origin'], vercelOrigin);
+      assert.equal(loginRes.headers['access-control-allow-credentials'], 'true');
+
+      const setCookie = (loginRes.headers['set-cookie'] || []).find((c) =>
+        c.startsWith('ecom_auth_token=')
+      );
+      assert.ok(setCookie, 'Expected ecom_auth_token cookie to be set');
+      assert.match(setCookie, /HttpOnly/i);
+      assert.match(setCookie, /Secure/i);
+      assert.match(setCookie, /SameSite=None/i);
+      assert.match(setCookie, /Path=\//i);
+
+      const cookiePair = setCookie.split(';')[0];
+
+      const refreshMe = await request(prodApp)
+        .get('/api/auth/me')
+        .set('Origin', vercelOrigin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('Cookie', cookiePair);
+      assert.equal(refreshMe.status, 200);
+      assert.equal(refreshMe.body.user.email, 'prod.tester@example.com');
+
+      const productsRes = await request(prodApp)
+        .get('/api/products')
+        .set('Origin', vercelOrigin)
+        .set('X-Forwarded-Proto', 'https');
+      assert.equal(productsRes.status, 200);
+      assert.ok(productsRes.body.products.length >= 1);
+
+      const addCartRes = await request(prodApp)
+        .post('/api/cart/add')
+        .set('Origin', vercelOrigin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('Cookie', cookiePair)
+        .send({ productId: mouseId, quantity: 1 });
+      assert.equal(addCartRes.status, 200);
+      assert.equal(addCartRes.body.cart.items.length, 1);
+
+      const persistedCartRes = await request(prodApp)
+        .get('/api/cart')
+        .set('Origin', vercelOrigin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('Cookie', cookiePair);
+      assert.equal(persistedCartRes.status, 200);
+      assert.equal(persistedCartRes.body.cart.items.length, 1);
+      assert.equal(persistedCartRes.body.cart.totalQuantity, 1);
+
+      const profileRes = await request(prodApp)
+        .get('/api/users/profile')
+        .set('Origin', vercelOrigin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('Cookie', cookiePair);
+      assert.equal(profileRes.status, 200);
+      assert.equal(profileRes.body.user.email, 'prod.tester@example.com');
+
+      const ordersRes = await request(prodApp)
+        .get('/api/orders/my-orders')
+        .set('Origin', vercelOrigin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('Cookie', cookiePair);
+      assert.equal(ordersRes.status, 200);
+      assert.deepEqual(ordersRes.body.orders, []);
+
+      const logoutRes = await request(prodApp)
+        .post('/api/auth/logout')
+        .set('Origin', vercelOrigin)
+        .set('X-Forwarded-Proto', 'https')
+        .set('Cookie', cookiePair);
+      assert.equal(logoutRes.status, 200);
+
+      const clearCookieHeader = (logoutRes.headers['set-cookie'] || []).find((c) =>
+        c.startsWith('ecom_auth_token=')
+      );
+      assert.ok(clearCookieHeader, 'Expected logout to clear ecom_auth_token');
+      assert.match(clearCookieHeader, /HttpOnly/i);
+      assert.match(clearCookieHeader, /Secure/i);
+      assert.match(clearCookieHeader, /SameSite=None/i);
+      assert.match(clearCookieHeader, /Path=\//i);
+      assert.match(clearCookieHeader, /Expires=Thu, 01 Jan 1970/i);
+
+      const unauthMe = await request(prodApp)
+        .get('/api/auth/me')
+        .set('Origin', vercelOrigin);
+      assert.equal(unauthMe.status, 401);
+
+      const unauthCart = await request(prodApp)
+        .get('/api/cart')
+        .set('Origin', vercelOrigin);
+      assert.equal(unauthCart.status, 401);
+
+      const unauthProfile = await request(prodApp)
+        .get('/api/users/profile')
+        .set('Origin', vercelOrigin);
+      assert.equal(unauthProfile.status, 401);
+
+      const unauthOrders = await request(prodApp)
+        .get('/api/orders/my-orders')
+        .set('Origin', vercelOrigin);
+      assert.equal(unauthOrders.status, 401);
+    } finally {
+      process.env.NODE_ENV = prevNodeEnv;
+      process.env.CLIENT_URL = prevClientUrl;
+    }
+  });
 });

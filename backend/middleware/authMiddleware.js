@@ -1,6 +1,6 @@
 import jwt from 'jsonwebtoken';
 import User from '../models/User.js';
-import { COOKIE_NAME, getCookieOptions } from '../utils/generateToken.js';
+import { COOKIE_NAME, getClearCookieOptions } from '../utils/generateToken.js';
 
 export const protect = async (req, res, next) => {
   try {
@@ -16,7 +16,7 @@ export const protect = async (req, res, next) => {
     const user = await User.findById(decoded.id).select('-password');
 
     if (!user) {
-      res.clearCookie(COOKIE_NAME, getCookieOptions());
+      res.clearCookie(COOKIE_NAME, getClearCookieOptions());
       return res.status(401).json({
         success: false,
         message: 'Session is invalid. Please sign in again.',
@@ -24,7 +24,7 @@ export const protect = async (req, res, next) => {
     }
 
     if (!user.isActive) {
-      res.clearCookie(COOKIE_NAME, getCookieOptions());
+      res.clearCookie(COOKIE_NAME, getClearCookieOptions());
       return res.status(403).json({
         success: false,
         message: 'Your account has been deactivated. Contact support.',
@@ -34,7 +34,7 @@ export const protect = async (req, res, next) => {
     req.user = user;
     return next();
   } catch {
-    res.clearCookie(COOKIE_NAME, getCookieOptions());
+    res.clearCookie(COOKIE_NAME, getClearCookieOptions());
     return res.status(401).json({
       success: false,
       message: 'Session expired or invalid. Please sign in again.',
